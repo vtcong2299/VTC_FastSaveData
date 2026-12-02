@@ -4,6 +4,16 @@ Tất cả thay đổi đáng chú ý của VTC Fast Save được ghi ở đây
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/),
 đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [1.5.0] - 2026-12-02
+
+### Changed
+- Auto-property `{ get; set; }` có getter public giờ được lưu như field public (trước đây bị bỏ qua mà
+  không báo). `[FastSaveIgnore]` và `[FastSaveInclude]` dùng được trên property.
+
+### Fixed
+- Khoảng 1/256 file save định dạng v1 bị nhận nhầm là file v2 và coi là hỏng.
+- `SaveAsync` không chạy được trên WebGL (không có thread). Trên WebGL giờ ghi đồng bộ như `Save`.
+
 ## [1.4.0] - 2026-12-02
 
 ### Added

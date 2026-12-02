@@ -56,7 +56,7 @@ namespace Vtcong.Core
     /// <summary>
     /// Bỏ qua field này khi FastSave tự động serialize class bằng reflection.
     /// </summary>
-    [AttributeUsage(AttributeTargets.Field)]
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
     public sealed class FastSaveIgnoreAttribute : Attribute
     {
     }
@@ -64,7 +64,7 @@ namespace Vtcong.Core
     /// <summary>
     /// Buộc serialize field private này (tương đương [SerializeField] với FastSave).
     /// </summary>
-    [AttributeUsage(AttributeTargets.Field)]
+    [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
     public sealed class FastSaveIncludeAttribute : Attribute
     {
     }

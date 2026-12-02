@@ -398,6 +398,11 @@ namespace Vtcong.Core
         /// </summary>
         public static Task SaveAsync(bool force = false)
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            // WebGL không có thread để chạy Task.Run: ghi đồng bộ
+            Save(force);
+            return Task.CompletedTask;
+#else
             ArraySegment<byte> packed;
             long version;
 
@@ -437,6 +442,7 @@ namespace Vtcong.Core
                     Interlocked.Decrement(ref _pendingWrites);
                 }
             });
+#endif
         }
 
         // gọi trong Gate; file của bản game mới hơn thì không bao giờ ghi đè

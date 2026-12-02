@@ -82,6 +82,8 @@ public class PlayerProfile
     private int _temp;                             // bỏ qua
     [FastSaveIgnore] public float RuntimeCache;    // bỏ qua
     [FastSaveInclude] private int _forced;         // lưu
+    public int Gold { get; private set; }          // lưu (auto-property có getter public)
+    [FastSaveIgnore] public int Combo { get; set; } // bỏ qua
 }
 ```
 

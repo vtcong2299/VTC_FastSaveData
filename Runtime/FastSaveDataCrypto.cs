@@ -72,10 +72,23 @@ namespace Vtcong.Core
             ValidateSecret(secret);
             if (data == null || data.Length < 8) throw new InvalidDataException("FastSaveData: file quá ngắn.");
 
-            return data[0] == ContainerVersion && data.Length >= HeaderSize
-                ? UnprotectV2(data, secret)
-                : UnprotectV1(data, secret);
+            if (data[0] == ContainerVersion && data.Length >= HeaderSize)
+            {
+                try
+                {
+                    return UnprotectV2(data, secret);
+                }
+                // file v1 bắt đầu bằng checksum, khoảng 1/256 file có byte đầu tình cờ bằng 2: thử đọc kiểu v1 trước khi coi là hỏng
+                catch (Exception) when (LooksLikeV1(data))
+                {
+                    return UnprotectV1(data, secret);
+                }
+            }
+
+            return UnprotectV1(data, secret);
         }
+
+        private static bool LooksLikeV1(byte[] data) => BitConverter.ToInt32(data, 4) == data.Length - 8;
 
         private static byte[] UnprotectV2(byte[] data, string secret)
         {

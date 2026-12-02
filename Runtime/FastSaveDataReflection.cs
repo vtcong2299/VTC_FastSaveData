@@ -142,8 +142,27 @@ namespace Vtcong.Core
             if (field.IsDefined(typeof(FastSaveIgnoreAttribute), true)) return false;
             if (field.IsDefined(typeof(NonSerializedAttribute), true)) return false;
             if (field.IsDefined(typeof(FastSaveIncludeAttribute), true)) return true;
+            if (TryGetAutoProperty(field, out var property))
+            {
+                // auto-property lưu theo getter: getter public thì lưu, như field public
+                if (property.IsDefined(typeof(FastSaveIgnoreAttribute), true)) return false;
+                if (property.IsDefined(typeof(FastSaveIncludeAttribute), true)) return true;
+                var getter = property.GetGetMethod(true);
+                return (getter != null && getter.IsPublic) || field.IsDefined(typeof(SerializeField), true);
+            }
             if (field.IsPublic) return true;
             return field.IsDefined(typeof(SerializeField), true);
+        }
+
+        // backing field của { get; set; } tên là <Name>k__BackingField và luôn private
+        private static bool TryGetAutoProperty(FieldInfo field, out PropertyInfo property)
+        {
+            property = null;
+            var name = field.Name;
+            if (name.Length < 18 || name[0] != '<' || !name.EndsWith(">k__BackingField", StringComparison.Ordinal)) return false;
+            property = field.DeclaringType?.GetProperty(name.Substring(1, name.Length - 17),
+                BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly);
+            return property != null;
         }
 
         public static object CreateInstance(Type type)
