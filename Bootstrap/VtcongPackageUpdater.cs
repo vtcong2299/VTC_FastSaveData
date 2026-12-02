@@ -15,28 +15,24 @@ namespace Vtcong.Bootstrap
     [InitializeOnLoad]
     internal static class VtcongPackageUpdater
     {
-        private const string Owner = "vtcong2299";
+        private const string Prefix = "com.vtcong.";
         private const string SessionKey = "vtcong.updater.checked";
         private const string SkipKeyPrefix = "vtcong.updater.skip.";
         private const string Title = "VTC Packages";
 
         // bản thấp hơn baseline được tự nâng lên bản mới nhất; bản từ baseline trở lên chỉ hỏi người dùng
         // luôn cài bằng git URL không gắn tag: gắn tag thì nút Update của Package Manager chỉ tải lại đúng tag đó
-        private static readonly (string Id, string Repo, string Baseline)[] Packages =
+        private static readonly Dictionary<string, string> Baselines = new()
         {
-            ("com.vtcong.singleton", "VTC_Singleton", "1.1.0"),
-            ("com.vtcong.core", "VTC_Core-Naba-", "1.1.0"),
-            ("com.vtcong.custombehaviour", "VTC_CustomBehavior", "1.1.0"),
-            ("com.vtcong.fastpool", "VTC_FastPool", "1.1.0"),
-            ("com.vtcong.fastsave", "VTC_FastSaveData", "1.1.0"),
-            ("com.vtcong.extensions", "VTC_Extensions", "1.0.0"),
-            ("com.vtcong.event", "VTC_Event", "1.0.0"),
-            ("com.vtcong.fsm", "VTC_FSM", "1.0.0"),
-            ("com.vtcong.weightedrandomizer", "VTC_WeightedRandomizer", "1.0.0"),
+            { "com.vtcong.singleton", "1.1.0" },
+            { "com.vtcong.core", "1.1.0" },
+            { "com.vtcong.custombehaviour", "1.1.0" },
+            { "com.vtcong.fastpool", "1.1.0" },
+            { "com.vtcong.fastsave", "1.1.0" },
         };
 
         private static ListRequest _list;
-        private static readonly List<(string Id, string Repo, Version Installed, UnityWebRequest Request)> Checks = new();
+        private static readonly List<(string Id, string Url, Version Installed, UnityWebRequest Request)> Checks = new();
 
         static VtcongPackageUpdater()
         {
@@ -62,21 +58,20 @@ namespace Vtcong.Bootstrap
             var lift = new List<string>();
             foreach (var info in result)
             {
-                if (info.source != PackageSource.Git) continue;
-                var package = Packages.FirstOrDefault(p => p.Id == info.name);
-                if (package.Id == null || !TryParse(info.version, out var installed)) continue;
+                if (info.source != PackageSource.Git || !info.name.StartsWith(Prefix, StringComparison.Ordinal)) continue;
+                if (!TryParse(info.version, out var installed) || !TryGitHub(info.packageId, out var url, out var raw)) continue;
 
-                if (installed < Version.Parse(package.Baseline))
+                if (Baselines.TryGetValue(info.name, out var baseline) && installed < Version.Parse(baseline))
                 {
-                    lift.Add(GitUrl(package.Repo));
+                    lift.Add(url);
                     continue;
                 }
 
                 // query string để không nhận bản package.json cũ còn nằm trong cache của raw.githubusercontent
-                var request = UnityWebRequest.Get($"https://raw.githubusercontent.com/{Owner}/{package.Repo}/HEAD/package.json?t={DateTime.UtcNow.Ticks}");
+                var request = UnityWebRequest.Get($"{raw}/HEAD/package.json?t={DateTime.UtcNow.Ticks}");
                 request.timeout = 10;
                 request.SendWebRequest();
-                Checks.Add((package.Id, package.Repo, installed, request));
+                Checks.Add((info.name, url, installed, request));
             }
 
             if (lift.Count > 0)
@@ -96,14 +91,14 @@ namespace Vtcong.Bootstrap
             if (Checks.Any(c => !c.Request.isDone)) return;
             EditorApplication.update -= PollRemote;
 
-            var updates = new List<(string Id, string Repo, Version Installed, Version Latest)>();
+            var updates = new List<(string Id, string Url, Version Installed, Version Latest)>();
             foreach (var check in Checks)
             {
                 if (check.Request.result == UnityWebRequest.Result.Success
                     && TryParse(Regex.Match(check.Request.downloadHandler.text, "\"version\"\\s*:\\s*\"([^\"]+)\"").Groups[1].Value, out var latest)
                     && latest > check.Installed
                     && EditorPrefs.GetString(SkipKeyPrefix + check.Id) != latest.ToString())
-                    updates.Add((check.Id, check.Repo, check.Installed, latest));
+                    updates.Add((check.Id, check.Url, check.Installed, latest));
                 check.Request.Dispose();
             }
             Checks.Clear();
@@ -115,14 +110,21 @@ namespace Vtcong.Bootstrap
             if (choice == 0)
             {
                 Debug.Log($"[{Title}] Đang cập nhật:\n{lines}");
-                Client.AddAndRemove(updates.Select(u => GitUrl(u.Repo)).ToArray());
+                Client.AddAndRemove(updates.Select(u => u.Url).ToArray());
             }
             else if (choice == 2)
                 foreach (var update in updates)
                     EditorPrefs.SetString(SkipKeyPrefix + update.Id, update.Latest.ToString());
         }
 
-        private static string GitUrl(string repo) => $"https://github.com/{Owner}/{repo}.git";
+        // packageId của package git có dạng "<tên>@<git url>[#tag]"; trả về git URL đã bỏ tag và gốc raw.githubusercontent
+        private static bool TryGitHub(string packageId, out string url, out string raw)
+        {
+            var match = Regex.Match(packageId ?? string.Empty, @"@(?:git\+)?https://github\.com/([^/]+)/([^/#?]+?)(?:\.git)?(?:[#?].*)?$");
+            url = match.Success ? $"https://github.com/{match.Groups[1].Value}/{match.Groups[2].Value}.git" : null;
+            raw = match.Success ? $"https://raw.githubusercontent.com/{match.Groups[1].Value}/{match.Groups[2].Value}" : null;
+            return match.Success;
+        }
 
         private static bool TryParse(string version, out Version parsed) =>
             Version.TryParse((version ?? string.Empty).Split('-', '+')[0], out parsed);
