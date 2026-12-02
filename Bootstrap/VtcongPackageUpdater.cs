@@ -29,6 +29,10 @@ namespace Vtcong.Bootstrap
             ("com.vtcong.custombehaviour", "VTC_CustomBehavior", "1.1.0"),
             ("com.vtcong.fastpool", "VTC_FastPool", "1.1.0"),
             ("com.vtcong.fastsave", "VTC_FastSaveData", "1.1.0"),
+            ("com.vtcong.extensions", "VTC_Extensions", "1.0.0"),
+            ("com.vtcong.event", "VTC_Event", "1.0.0"),
+            ("com.vtcong.fsm", "VTC_FSM", "1.0.0"),
+            ("com.vtcong.weightedrandomizer", "VTC_WeightedRandomizer", "1.0.0"),
         };
 
         private static ListRequest _list;
