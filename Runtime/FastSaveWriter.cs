@@ -43,6 +43,15 @@ namespace Vtcong.Core
 
         internal void WriteVarLong(long value) => WriteVarULong((ulong)((value << 1) ^ (value >> 63)));
 
+        // cùng giới hạn với ReadCount: ghi được mà đọc không được thì mất cả file
+        internal void WriteCount(int count)
+        {
+            if (count > FastSaveDataSerializer.MaxCollectionSize)
+                throw new NotSupportedException(
+                    $"FastSaveData: collection {count} phần tử vượt giới hạn {FastSaveDataSerializer.MaxCollectionSize}.");
+            WriteVarULong((ulong)count);
+        }
+
         // ---------------------------------------------------------
         // PRIMITIVES
         // ---------------------------------------------------------
@@ -271,10 +280,10 @@ namespace Vtcong.Core
         {
             var length = ReadVarULong();
             if (length == 0) return null;
-            var size = (int)(length - 1);
-            if (size > FastSaveDataSerializer.MaxCollectionSize)
-                throw new InvalidDataException("FastSaveData: byte[] quá lớn.");
-            return Raw.ReadBytes(size);
+            var stream = Raw.BaseStream;
+            if (length - 1 > (ulong)(stream.Length - stream.Position))
+                throw new InvalidDataException("FastSaveData: độ dài byte[] vượt quá file.");
+            return Raw.ReadBytes((int)(length - 1));
         }
 
         /// <summary>

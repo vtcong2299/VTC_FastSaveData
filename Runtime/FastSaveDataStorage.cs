@@ -176,13 +176,26 @@ namespace Vtcong.Core
                 return new Dictionary<string, object>(StringComparer.Ordinal);
             }
 
-            if (hasFile && TryLoad(filePath, secret, legacySecret, out var entries, out var legacy))
+            Dictionary<string, object> entries = null;
+            try
             {
-                status = legacy ? FastSaveLoadStatus.MigratedLegacy : FastSaveLoadStatus.Loaded;
-                return entries;
+                if (hasFile && TryLoad(filePath, secret, legacySecret, out entries, out var legacy))
+                {
+                    status = legacy ? FastSaveLoadStatus.MigratedLegacy : FastSaveLoadStatus.Loaded;
+                    return entries;
+                }
+
+                if (hasBackup) TryLoad(backupPath, secret, legacySecret, out entries, out _);
+            }
+            catch (FastSaveNewerVersionException e)
+            {
+                // không quarantine, không khôi phục: file vẫn tốt, chỉ là app này quá cũ
+                Debug.LogError($"[FastSaveData] {e.Message} Save bị chặn để không ghi đè dữ liệu.");
+                status = FastSaveLoadStatus.NewerVersion;
+                return new Dictionary<string, object>(StringComparer.Ordinal);
             }
 
-            if (hasBackup && TryLoad(backupPath, secret, legacySecret, out entries, out _))
+            if (entries != null)
             {
                 Debug.LogWarning("[FastSaveData] File chính hỏng, đã khôi phục từ backup.");
                 // ghi đè file chính ngay, nếu không lần Save sau sẽ đẩy file hỏng vào .bak và chỉ còn một bản tốt
@@ -223,7 +236,7 @@ namespace Vtcong.Core
                 entries = FastSaveDataSerializer.Deserialize(payload);
                 return true;
             }
-            catch (Exception e)
+            catch (Exception e) when (e is not FastSaveNewerVersionException)
             {
                 Debug.LogError($"[FastSaveData] Không đọc được '{path}': {e.Message}");
                 return false;

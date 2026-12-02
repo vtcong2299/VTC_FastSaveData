@@ -372,6 +372,7 @@ namespace Vtcong.Core
             {
                 Ensure();
                 if (!force && !_dirty) return;
+                if (IsWriteBlocked()) return;
                 OnBeforeSave?.Invoke();
                 packed = FastSaveDataStorage.Pack(_entries, Secret, Encryption);
                 version = ++_packedVersion;
@@ -404,6 +405,7 @@ namespace Vtcong.Core
             {
                 Ensure();
                 if (!force && !_dirty) return Task.CompletedTask;
+                if (IsWriteBlocked()) return Task.CompletedTask;
                 OnBeforeSave?.Invoke();
                 packed = FastSaveDataStorage.Pack(_entries, Secret, Encryption);
                 version = ++_packedVersion;
@@ -435,6 +437,14 @@ namespace Vtcong.Core
                     Interlocked.Decrement(ref _pendingWrites);
                 }
             });
+        }
+
+        // gọi trong Gate; file của bản game mới hơn thì không bao giờ ghi đè
+        private static bool IsWriteBlocked()
+        {
+            if (_loadStatus != FastSaveLoadStatus.NewerVersion) return false;
+            Debug.LogError("[FastSaveData] Save bị chặn: file save thuộc bản game mới hơn. Hãy cập nhật game.");
+            return true;
         }
 
         /// <summary>

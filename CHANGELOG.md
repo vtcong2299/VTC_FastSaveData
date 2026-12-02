@@ -4,6 +4,19 @@ Tất cả thay đổi đáng chú ý của VTC Fast Save được ghi ở đây
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/),
 đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [1.4.0] - 2026-12-02
+
+### Added
+- `FastSaveLoadStatus.NewerVersion`: file do bản game mới hơn ghi. Dữ liệu bắt đầu trống, file không
+  bị sửa và mọi lần `Save`/`SaveAsync` bị chặn cho tới khi cập nhật game hoặc gọi `ClearData()`.
+
+### Fixed
+- Mở save bằng bản game cũ hơn không còn coi file là hỏng, không khôi phục `.bak` đè lên file mới.
+- `byte[]` lớn hơn khoảng 1 MB đọc lại được; trước đó cả file bị coi là hỏng.
+- Collection quá 1.000.000 phần tử bị từ chối lúc ghi thay vì làm hỏng file lúc đọc.
+- Một key không ghi được chỉ bị bỏ qua kèm log lỗi; trước đó mọi lần `Save` sau đều ném exception
+  và không lưu được gì.
+
 ## [1.3.1] - 2026-12-02
 
 ### Fixed

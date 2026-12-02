@@ -66,6 +66,10 @@ Tạo secret riêng cho game: **Window ▸ Fast Save Data ▸ Create Settings**.
 Không lưu được (bị chặn ngay tại `Set` kèm thông báo rõ): `UnityEngine.Object`,
 delegate, con trỏ, `HashSet`/`Queue`/`Stack` (chuyển sang `List<T>`).
 
+Mỗi collection tối đa 1.000.000 phần tử; `byte[]` không bị giới hạn này. Key nào không ghi được
+lúc `Save` (ví dụ collection quá lớn) bị bỏ qua và Console báo
+`Không ghi được key '...'`; các key còn lại vẫn được lưu bình thường.
+
 ## Lưu class
 
 Mặc định dùng reflection, quy ước giống Unity:
@@ -215,6 +219,10 @@ vào số lần lưu và tổng dung lượng save, không phụ thuộc số l�
 | `MigratedLegacy` | file dùng secret dùng chung cũ, lần Save sau mã hoá lại |
 | `RestoredFromBackup` | file chính hỏng, đã khôi phục từ `.bak` và ghi lại file chính |
 | `Corrupted` | file chính và `.bak` đều hỏng, dữ liệu bắt đầu trống |
+| `NewerVersion` | file do bản game mới hơn ghi, dữ liệu bắt đầu trống và mọi lần `Save` bị chặn |
+
+Khi gặp `NewerVersion`, báo người chơi cập nhật game. File không bị sửa hay xoá, nên sau khi
+cập nhật save vẫn còn nguyên. `ClearData()` bỏ chặn và xoá save.
 
 Package không bao giờ xoá file hỏng: trước khi ghi đè, bản sao được giữ ở
 `FastSaveData.dat.corrupt` (và `.bak.corrupt`) cạnh file save. Khi gặp `Corrupted`,

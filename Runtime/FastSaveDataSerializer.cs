@@ -41,6 +41,25 @@ namespace Vtcong.Core
         /// </summary>
         public static ArraySegment<byte> Serialize(IReadOnlyDictionary<string, object> entries, int reserve = 0)
         {
+            HashSet<string> skipped = null;
+            while (true)
+            {
+                try
+                {
+                    return Serialize(entries, reserve, skipped);
+                }
+                catch (EntryWriteException e)
+                {
+                    // bỏ entry lỗi rồi ghi lại từ đầu: một entry hỏng không được chặn cả file save
+                    (skipped ??= new HashSet<string>(StringComparer.Ordinal)).Add(e.Key);
+                    Debug.LogError($"[FastSaveData] Không ghi được key '{e.Key}', key này KHÔNG được lưu: {e.InnerException}");
+                }
+            }
+        }
+
+        private static ArraySegment<byte> Serialize(IReadOnlyDictionary<string, object> entries, int reserve,
+            HashSet<string> skipped)
+        {
             var stream = new MemoryStream(Mathf.Max(256, entries.Count * 24 + reserve));
             if (reserve > 0)
             {
@@ -55,11 +74,20 @@ namespace Vtcong.Core
             raw.Write(Version);
             raw.Write(0); // chỗ trống cho offset bảng string
 
-            writer.WriteVarULong((ulong)entries.Count);
+            writer.WriteVarULong((ulong)(entries.Count - (skipped?.Count ?? 0)));
             foreach (var pair in entries)
             {
-                writer.WriteString(pair.Key);
-                WriteValue(writer, pair.Value);
+                if (skipped != null && skipped.Contains(pair.Key)) continue;
+
+                try
+                {
+                    writer.WriteString(pair.Key);
+                    WriteValue(writer, pair.Value);
+                }
+                catch (Exception e)
+                {
+                    throw new EntryWriteException(pair.Key, e);
+                }
             }
 
             raw.Flush();
@@ -77,6 +105,16 @@ namespace Vtcong.Core
             raw.Flush();
 
             return new ArraySegment<byte>(stream.GetBuffer(), reserve, end - reserve);
+        }
+
+        private sealed class EntryWriteException : Exception
+        {
+            public readonly string Key;
+
+            public EntryWriteException(string key, Exception inner) : base(inner.Message, inner)
+            {
+                Key = key;
+            }
         }
 
         // =========================================================
@@ -99,8 +137,8 @@ namespace Vtcong.Core
             {
                 1 => DeserializeV1(raw),
                 2 => DeserializeV2(stream, raw),
-                _ => throw new InvalidDataException(
-                    $"FastSaveData: file được ghi bằng version {version}, bản hiện tại chỉ đọc tới {Version}.")
+                > Version => throw new FastSaveNewerVersionException(version),
+                _ => throw new InvalidDataException($"FastSaveData: version {version} không hợp lệ.")
             };
         }
 
@@ -335,7 +373,7 @@ namespace Vtcong.Core
                     writer.Raw.Write(FastSaveTag.TypedDictionary);
                     writer.WriteString(FastSaveDataReflection.GetTypeName(arguments[0]));
                     writer.WriteString(FastSaveDataReflection.GetTypeName(arguments[1]));
-                    writer.WriteVarULong((ulong)map.Count);
+                    writer.WriteCount(map.Count);
                     var enumerator = map.GetEnumerator();
                     while (enumerator.MoveNext())
                     {
@@ -350,7 +388,7 @@ namespace Vtcong.Core
             if (value is IDictionary untypedMap)
             {
                 writer.Raw.Write(FastSaveTag.ObjectDictionary);
-                writer.WriteVarULong((ulong)untypedMap.Count);
+                writer.WriteCount(untypedMap.Count);
                 var enumerator = untypedMap.GetEnumerator();
                 while (enumerator.MoveNext())
                 {
@@ -364,7 +402,7 @@ namespace Vtcong.Core
             if (value is IList untypedList)
             {
                 writer.Raw.Write(FastSaveTag.ObjectList);
-                writer.WriteVarULong((ulong)untypedList.Count);
+                writer.WriteCount(untypedList.Count);
                 for (var i = 0; i < untypedList.Count; i++) WriteValue(writer, untypedList[i]);
                 return;
             }
@@ -416,7 +454,7 @@ namespace Vtcong.Core
         {
             var packed = TryGetPrimitiveTag(elementType, out var tag);
             writer.Raw.Write(packed ? tag : (byte)0);
-            writer.WriteVarULong((ulong)count);
+            writer.WriteCount(count);
 
             if (packed)
                 for (var i = 0; i < count; i++)

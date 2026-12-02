@@ -35,7 +35,22 @@ namespace Vtcong.Core
         RestoredFromBackup = 3,
 
         /// <summary>Cả file chính lẫn backup đều hỏng. Bản sao được giữ ở file .corrupt, dữ liệu bắt đầu trống.</summary>
-        Corrupted = 4
+        Corrupted = 4,
+
+        /// <summary>
+        /// File được ghi bởi bản game mới hơn. Dữ liệu bắt đầu trống, file không bị đụng tới và mọi lần
+        /// Save bị chặn cho tới khi người chơi cập nhật game (hoặc gọi ClearData).
+        /// </summary>
+        NewerVersion = 5
+    }
+
+    internal sealed class FastSaveNewerVersionException : Exception
+    {
+        public FastSaveNewerVersionException(int version)
+            : base($"FastSaveData: file được ghi bằng version {version}, bản hiện tại chỉ đọc tới " +
+                   $"{FastSaveDataSerializer.Version}. Hãy cập nhật game.")
+        {
+        }
     }
 
     /// <summary>
