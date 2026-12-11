@@ -248,8 +248,12 @@ Dữ liệu thật sự quan trọng (tiền tệ trả phí, xếp hạng) vẫ
 - **Inspector** — xem key, kiểu, giá trị, dung lượng; xoá từng key.
 - **Open Example Scene** — mở scene test (chỉ có sau khi import sample).
 - **Open Save Folder** — mở thư mục `persistentDataPath`.
-- **Clear Data** — xoá toàn bộ save. Cũng có ở `MyTool > Clear Data`, phím tắt **Ctrl+Shift+Q** (macOS: **Cmd+Shift+Q**).
+- **Clear Data** — xoá toàn bộ save, hỏi lại trước khi xoá.
 - **Create Settings** — tạo `FastSaveSettings` với secret ngẫu nhiên, hoặc chọn asset đã có.
+
+`VTC > Fast Save`: **Clear Data** với phím tắt **Ctrl+Shift+Q** (macOS: **Cmd+Shift+Q**), cũng hỏi lại trước khi
+xoá. Đang Play thì tool thoát Play trước rồi mới xoá, để game không ghi lại dữ liệu cũ lúc thoát. Xoá xong
+Console in dòng màu cyan `[FastSaveData] Đã xoá save data.` Cùng menu có **Open Save Folder** và **Inspector**.
 
 ## Example
 

@@ -21,14 +21,43 @@ namespace Vtcong.Core
             EditorUtility.RevealInFinder(folder);
         }
 
+        // Ctrl+Shift+Q (macOS: Cmd+Shift+Q): hỏi lại rồi xoá; đang Play thì thoát Play rồi mới xoá
         [MenuItem("Window/Fast Save Data/Clear Data", false, 21)]
-        [MenuItem("MyTool/Clear Data %#q")]
+        [MenuItem("VTC/Fast Save/Clear Data %#q", false, 80)]
         private static void ClearData()
         {
-            if (!EditorUtility.DisplayDialog("Clear FastSaveData",
-                    "Xoá toàn bộ file save và reset dữ liệu local?", "Clear", "Cancel")) return;
+            var playing = EditorApplication.isPlaying;
+            var message = playing ? "Xoá toàn bộ file save và reset dữ liệu local?\nĐang Play: tool sẽ thoát Play rồi mới xoá." : "Xoá toàn bộ file save và reset dữ liệu local?";
+            if (!EditorUtility.DisplayDialog("Clear FastSaveData", message, "Clear", "Cancel")) return;
+            if (!playing)
+            {
+                ClearNow();
+                return;
+            }
+            EditorApplication.playModeStateChanged += ClearAfterPlay;
+            EditorApplication.isPlaying = false;
+        }
+
+        [MenuItem("VTC/Fast Save/Open Save Folder", false, 81)]
+        private static void OpenFolderVtc() => OpenFolder();
+
+        [MenuItem("VTC/Fast Save/Inspector", false, 82)]
+        private static void OpenInspectorVtc() => OpenInspector();
+
+        // xoá sau khi đã về Edit mode, để game không ghi lại dữ liệu cũ khi thoát
+        private static void ClearAfterPlay(PlayModeStateChange state)
+        {
+            if (state != PlayModeStateChange.EnteredEditMode) return;
+            EditorApplication.playModeStateChanged -= ClearAfterPlay;
+            ClearNow();
+        }
+
+        // xoá file save, báo trong Console và trên cửa sổ đang focus
+        private static void ClearNow()
+        {
             FastSaveData.ClearData();
-            Debug.Log("[FastSaveData] Đã xoá save data.");
+            Debug.Log("<color=cyan><b>[FastSaveData] Đã xoá save data.</b></color>");
+            if (EditorWindow.focusedWindow) EditorWindow.focusedWindow.ShowNotification(new GUIContent("Đã xoá save data"));
             FastSaveDataWindow.RepaintIfOpen();
         }
 

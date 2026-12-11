@@ -4,6 +4,17 @@ Tất cả thay đổi đáng chú ý của VTC Fast Save được ghi ở đây
 Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/),
 đánh số theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [1.6.0] - 2026-12-11
+
+### Changed
+- Phím tắt Ctrl+Shift+Q (macOS: Cmd+Shift+Q) chuyển từ `MyTool > Clear Data` sang
+  `VTC > Fast Save > Clear Data`, vẫn hỏi lại trước khi xoá. Đang Play thì thoát Play rồi mới xoá, để dữ
+  liệu game ghi lúc thoát không quay lại.
+- Log xoá save in màu cyan, kèm thông báo trên cửa sổ đang focus.
+
+### Added
+- Menu `VTC > Fast Save > Open Save Folder` và `VTC > Fast Save > Inspector`.
+
 ## [1.5.0] - 2026-12-02
 
 ### Changed
